@@ -99,7 +99,7 @@ Tested in December 2026, with Terraform 1.17 and version 5.30 of the Cloudflare 
 | Jenkins pipeline | Run on a real Jenkins server, against stand-ins for Cloudflare and R2: plan, approval, a refused approval, apply, a refused deletion and drift |
 | GitHub Actions and GitLab pipelines | Plan and apply run on one machine with `act` and `gitlab-ci-local`, and checked against each vendor's schema. Not run on their servers, so test your approval settings there |
 | Azure pipeline | Checked against Azure's schema. Not run |
-| Tools | Tested on Linux with Python 3.9, 3.13 and 3.14. CI is set up to test Windows and macOS, but hasn't run yet |
+| Tools | Tested on Linux with Python 3.9, 3.13 and 3.14, and on Windows and macOS with Python 3.13. The end-to-end tests, which run Terraform, have only run on Linux. Stopping an apply with Ctrl-C hasn't been tested on Windows |
 
 Try it in an account that isn't production before you trust it with one that is.
 

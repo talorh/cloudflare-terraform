@@ -53,7 +53,7 @@ Where it says `check.py`, that's `python3 tools/check.py`, which CI runs on ever
 
 | Rule | Why | Checked by |
 |---|---|---|
-| Python's own library only, from version 3.9, on Linux, macOS and Windows | There's nothing to install, approve or patch | CI is set up to test all three |
+| Python's own library only, from version 3.9, on Linux, macOS and Windows | There's nothing to install, approve or patch | CI tests all three |
 | Commands run as lists, never through a shell | Nobody can slip a command into a name | Ruff |
 | Every network call has a time limit, and tries again after a problem that may pass | A pipeline never hangs, and doesn't fail for one lost connection | Tests, and review for the time limit |
 | Ctrl-C or a cancelled job lets Terraform save its state before it stops | If it's killed, it loses track of what it just made | Tests |
