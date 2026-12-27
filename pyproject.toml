@@ -1,0 +1,19 @@
+# Settings for the checks. There is no package to install: every tool here runs on plain Python 3.9 or later.
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "S", "C4", "PLW1510", "RUF", "SIM", "PTH"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/*" = ["S"]
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+
+[tool.pytest.ini_options]
+addopts = "-q --strict-markers"
+testpaths = ["discover/tests", "tools/tests", "tests"]
+pythonpath = ["discover", "tools", "tools/tests"]

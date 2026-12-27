@@ -1,0 +1,6 @@
+account_id              = "00000000000000000000000000000000"
+zone_id                 = "11111111111111111111111111111111"
+domain                  = "example.com"
+client_ca_certificate   = "-----BEGIN CERTIFICATE-----\nexample\n-----END CERTIFICATE-----"
+client_csr              = "-----BEGIN CERTIFICATE REQUEST-----\nexample\n-----END CERTIFICATE REQUEST-----"
+origin_pull_certificate = "-----BEGIN CERTIFICATE-----\nexample\n-----END CERTIFICATE-----"

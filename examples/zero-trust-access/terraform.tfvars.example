@@ -1,0 +1,10 @@
+account_id            = "00000000000000000000000000000000"
+domain                = "example.com"
+team_domain           = "example.cloudflareaccess.com"
+staff_group_id        = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+client_ca_certificate = "-----BEGIN CERTIFICATE-----\nEXAMPLE\n-----END CERTIFICATE-----"
+
+entra = {
+  client_id    = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+  directory_id = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+}

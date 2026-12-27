@@ -1,0 +1,58 @@
+# Plans every pull request, and applies after a merge to main once someone approves.
+name: Terraform
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tools/install_tools.py .bin && echo "$PWD/.bin" >> "$GITHUB_PATH"
+      - run: python3 tools/stack.py check
+
+  # if single-account
+  main:
+    needs: check
+    uses: ./.github/workflows/account.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      account: main
+    secrets: inherit # zizmor: ignore[secrets-inherit] - GitHub only passes environment secrets this way
+  # end
+  # if multi-account
+  non-production:
+    needs: check
+    uses: ./.github/workflows/account.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      account: non-production
+    secrets: inherit # zizmor: ignore[secrets-inherit] - GitHub only passes environment secrets this way
+
+  # Production waits until non-production is done. Add a job like this for each account.
+  production:
+    needs: non-production
+    uses: ./.github/workflows/account.yml
+    permissions:
+      actions: read
+      contents: read
+    with:
+      account: production
+    secrets: inherit # zizmor: ignore[secrets-inherit] - GitHub only passes environment secrets this way
+  # end

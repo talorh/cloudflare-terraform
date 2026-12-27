@@ -1,0 +1,4 @@
+account_id       = "00000000000000000000000000000000"
+office_network   = "192.0.2.0/24"
+office_proxy_ips = ["192.0.2.10/32"]
+blocked_domains  = ["malware.example", "phishing.example"]

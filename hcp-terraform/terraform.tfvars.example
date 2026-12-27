@@ -1,0 +1,25 @@
+organization = "example-org"
+
+accounts = {
+  # if single-account
+  main = { proposers = "network-engineers", approvers = "platform-leads" }
+  # end
+  # if multi-account
+  production     = { proposers = "network-engineers", approvers = "platform-leads" }
+  non-production = { proposers = "network-engineers", approvers = "platform-leads" }
+  # end
+}
+
+# if pipeline
+# Your pipeline runs Terraform, and HCP Terraform keeps the state.
+runs_in = "pipeline"
+# end
+# if none
+# HCP Terraform runs Terraform when you open a pull request, and applies after you merge and someone approves.
+runs_in = "hcp"
+
+repository = {
+  identifier                 = "example-org/cloudflare"
+  github_app_installation_id = "ghain-ExampleExample"
+}
+# end

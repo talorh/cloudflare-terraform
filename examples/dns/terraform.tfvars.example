@@ -1,0 +1,10 @@
+account_id = "00000000000000000000000000000000"
+zone_id    = "11111111111111111111111111111111"
+domain     = "example.com"
+records = {
+  apex  = { name = "example.com", type = "A", content = "203.0.113.10", proxied = true }
+  www   = { name = "www.example.com", type = "CNAME", content = "example.com", proxied = true }
+  mx    = { name = "example.com", type = "MX", content = "mx.example.com", priority = 10, ttl = 3600 }
+  spf   = { name = "example.com", type = "TXT", content = "\"v=spf1 mx -all\"", ttl = 3600 }
+  dmarc = { name = "_dmarc.example.com", type = "TXT", content = "\"v=DMARC1; p=reject\"", ttl = 3600 }
+}

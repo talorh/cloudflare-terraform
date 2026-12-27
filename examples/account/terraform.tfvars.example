@@ -1,0 +1,16 @@
+account_id   = "00000000000000000000000000000000"
+account_name = "Example - Production"
+
+members = {
+  security_lead = {
+    email = "security.lead@example.com"
+    roles = ["Administrator Read Only"]
+  }
+}
+
+group_permission_ids = ["22222222222222222222222222222222"]
+group_resource_ids   = ["33333333333333333333333333333333"]
+token_permission_ids = ["44444444444444444444444444444444"]
+sso_domain           = "example.com"
+alert_email          = "cloudflare-alerts@example.com"
+alert_webhook_url    = "https://alerts.example.com/cloudflare"

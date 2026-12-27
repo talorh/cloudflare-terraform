@@ -1,0 +1,21 @@
+# Who must approve a change to each part. Replace the example teams with your own.
+# Turn on "Require review from Code Owners" for the main branch, or this has no effect.
+# When a file matches more than one line, the last one decides.
+
+*                                        @example/platform-team
+
+# The pipeline and the approval checks decide what can reach Cloudflare, so guard them the most.
+/.github/                                @example/platform-leads <!-- only: github -->
+/.gitlab-ci.yml                          @example/platform-leads <!-- only: gitlab -->
+/CODEOWNERS                              @example/platform-leads <!-- only: gitlab -->
+/tools/                                  @example/platform-leads
+/hcp-terraform/                          @example/platform-leads <!-- only: hcp -->
+/modules/                                @example/platform-leads
+/accounts/*/state/                       @example/platform-leads <!-- only: r2 -->
+/accounts/*/account/                     @example/platform-leads @example/security-team <!-- only: multi-account -->
+/accounts/*/zero-trust/                  @example/identity-team @example/security-team <!-- only: multi-account -->
+/accounts/*/zones/                       @example/network-team <!-- only: multi-account -->
+/accounts/*/zones/*/security.tf          @example/security-team <!-- only: multi-account -->
+
+# Keep this last, so that a team can't approve its own deletions.
+approvals.txt                            @example/platform-leads

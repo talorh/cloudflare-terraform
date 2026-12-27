@@ -1,0 +1,169 @@
+# Plans every pull request, and applies on main once someone approves the environment.
+#
+# For each account, create two variable groups under Pipelines > Library, with secret variables of the same names:
+#   cloudflare-<account>-plan  read-only credentials
+#   cloudflare-<account>       credentials that can make changes
+# The names are CLOUDFLARE_API_TOKEN, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.  # only: r2
+# The names are CLOUDFLARE_API_TOKEN, TF_API_TOKEN and TF_CLOUD_ORGANIZATION.  # only: hcp
+# To send audit logs to your own storage, add AUDIT_LOG_DESTINATION to both groups, with the same value.  # only: multi-account
+# Then create an environment named <account>, and add the Approvals and Exclusive lock checks to it.
+# In Azure Repos, a branch policy on main makes this run for pull requests.
+# Accounts are planned side by side, after the check. Approve the one that isn't production first.  # only: multi-account
+
+parameters:
+  - name: accounts
+    type: object
+    default: [main]  # only: single-account
+    default: [non-production, production]  # only: multi-account
+
+trigger:
+  branches:
+    include: [main]
+
+# if multi-account
+# Empty unless a variable group sets it. A value set in a stage wins over this one.
+variables:
+  - name: AUDIT_LOG_DESTINATION
+    value: ""
+
+# end
+# The time is in UTC.
+schedules:
+  - cron: "17 20 * * Mon-Fri"
+    displayName: Look for changes made outside Terraform
+    branches:
+      include: [main]
+    always: true
+
+# Every merge waits its turn, and none is skipped.
+lockBehavior: sequential
+
+pool:
+  vmImage: ubuntu-24.04
+
+stages:
+  - stage: check
+    condition: ne(variables['Build.Reason'], 'Schedule')
+    jobs:
+      - job: check
+        steps:
+          - checkout: self
+          - script: |
+              python3 tools/install_tools.py .bin
+              echo "##vso[task.prependpath]$PWD/.bin"
+            displayName: Install the pinned tools
+          - script: python3 tools/stack.py check
+            displayName: Check
+
+  - ${{ each account in parameters.accounts }}:
+      - stage: plan_${{ replace(account, '-', '_') }}
+        displayName: Plan ${{ account }}
+        # Without this, a stage waits for the one above it in this file, which may be skipped.
+        dependsOn: check
+        condition: and(succeeded(), ne(variables['Build.Reason'], 'Schedule'))
+        variables:
+          - group: cloudflare-${{ account }}-plan
+        jobs:
+          - job: plan
+            steps:
+              - checkout: self
+                fetchDepth: "0"
+              - script: |
+                  python3 tools/install_tools.py .bin
+                  echo "##vso[task.prependpath]$PWD/.bin"
+                displayName: Install the pinned tools
+              - script: |
+                  set -eu
+                  # On main this plans every stack, so that a change never gets lost after a failed run.
+                  target="${SYSTEM_PULLREQUEST_TARGETBRANCH:-}"
+                  if [ -n "$target" ]; then base="origin/${target#refs/heads/}"; else base=""; fi
+                  python3 tools/stack.py plan --only "accounts/$ACCOUNT" --changed-since "$base" \
+                    --summary "$BUILD_ARTIFACTSTAGINGDIRECTORY/plan.md" \
+                    --fingerprints "$BUILD_ARTIFACTSTAGINGDIRECTORY/approved.json"
+                  echo "##vso[task.uploadsummary]$BUILD_ARTIFACTSTAGINGDIRECTORY/plan.md"
+                  if grep -q : "$BUILD_ARTIFACTSTAGINGDIRECTORY/approved.json"; then
+                    echo "##vso[task.setvariable variable=changed;isOutput=true]true"
+                  fi
+                name: result
+                displayName: Plan
+                env:
+                  ACCOUNT: ${{ account }}
+                  CLOUDFLARE_API_TOKEN: $(CLOUDFLARE_API_TOKEN)
+                  AWS_ACCESS_KEY_ID: $(R2_ACCESS_KEY_ID)  # only: r2
+                  AWS_SECRET_ACCESS_KEY: $(R2_SECRET_ACCESS_KEY)  # only: r2
+                  TF_TOKEN_app_terraform_io: $(TF_API_TOKEN)  # only: hcp
+                  TF_VAR_audit_log_destination: $(AUDIT_LOG_DESTINATION)  # only: multi-account
+              - publish: $(Build.ArtifactStagingDirectory)
+                artifact: approved-${{ account }}
+
+      - stage: apply_${{ replace(account, '-', '_') }}
+        displayName: Apply ${{ account }}
+        dependsOn: plan_${{ replace(account, '-', '_') }}
+        condition: |
+          and(
+            succeeded(),
+            eq(variables['Build.SourceBranch'], 'refs/heads/main'),
+            ne(variables['Build.Reason'], 'Schedule'),
+            eq(dependencies.plan_${{ replace(account, '-', '_') }}.outputs['plan.result.changed'], 'true')
+          )
+        variables:
+          - group: cloudflare-${{ account }}
+        jobs:
+          - deployment: apply
+            environment: ${{ account }}
+            strategy:
+              runOnce:
+                deploy:
+                  steps:
+                    - checkout: self
+                    - download: current
+                      artifact: approved-${{ account }}
+                    - script: |
+                        python3 tools/install_tools.py .bin
+                        echo "##vso[task.prependpath]$PWD/.bin"
+                      displayName: Install the pinned tools
+                    - script: |
+                        set -eu
+                        python3 tools/state_backup.py backup "accounts/$ACCOUNT"  # only: r2
+                        trap 'python3 tools/state_backup.py backup "accounts/$ACCOUNT"' EXIT  # only: r2
+                        python3 tools/stack.py apply --only "accounts/$ACCOUNT" --record "$RECORDS" \
+                          --approved "$PIPELINE_WORKSPACE/approved-$ACCOUNT/approved.json"
+                      displayName: Apply what was approved
+                      env:
+                        ACCOUNT: ${{ account }}
+                        RECORDS: $(Agent.TempDirectory)/records
+                        RUN_URL: $(System.CollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)
+                        RUN_ACTOR: $(Build.RequestedFor)
+                        CLOUDFLARE_API_TOKEN: $(CLOUDFLARE_API_TOKEN)
+                        AWS_ACCESS_KEY_ID: $(R2_ACCESS_KEY_ID)  # only: r2
+                        AWS_SECRET_ACCESS_KEY: $(R2_SECRET_ACCESS_KEY)  # only: r2
+                        TF_TOKEN_app_terraform_io: $(TF_API_TOKEN)  # only: hcp
+                        TF_VAR_audit_log_destination: $(AUDIT_LOG_DESTINATION)  # only: multi-account
+                    - publish: $(Agent.TempDirectory)/records
+                      # Azure can't replace an artifact, so each try has its own.
+                      artifact: records-${{ account }}-$(System.JobAttempt)
+                      condition: succeededOrFailed()
+
+      - stage: drift_${{ replace(account, '-', '_') }}
+        displayName: Drift ${{ account }}
+        dependsOn: []
+        condition: eq(variables['Build.Reason'], 'Schedule')
+        variables:
+          - group: cloudflare-${{ account }}-plan
+        jobs:
+          - job: drift
+            steps:
+              - checkout: self
+              - script: |
+                  python3 tools/install_tools.py .bin
+                  echo "##vso[task.prependpath]$PWD/.bin"
+                displayName: Install the pinned tools
+              - script: python3 tools/stack.py drift --only "accounts/$ACCOUNT"
+                displayName: Compare Cloudflare with the code
+                env:
+                  ACCOUNT: ${{ account }}
+                  CLOUDFLARE_API_TOKEN: $(CLOUDFLARE_API_TOKEN)
+                  AWS_ACCESS_KEY_ID: $(R2_ACCESS_KEY_ID)  # only: r2
+                  AWS_SECRET_ACCESS_KEY: $(R2_SECRET_ACCESS_KEY)  # only: r2
+                  TF_TOKEN_app_terraform_io: $(TF_API_TOKEN)  # only: hcp
+                  TF_VAR_audit_log_destination: $(AUDIT_LOG_DESTINATION)  # only: multi-account

@@ -1,0 +1,9 @@
+account_id   = "00000000000000000000000000000000"
+account_name = "Example non-production"
+alert_emails = ["cloudflare-alerts@example.com"]
+
+# Leave this empty to start with. Terraform then leaves the members you already have alone.
+# Add a person here when they're new. Someone who is already a member has to be imported first.
+members = {
+  # auditor = { email = "auditor@example.com", roles = ["Administrator Read Only"] }
+}

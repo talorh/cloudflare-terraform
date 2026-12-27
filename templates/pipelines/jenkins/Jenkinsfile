@@ -1,0 +1,108 @@
+// Plans every change, and applies on main once an approver says yes. It needs an agent with Python 3.9 or later and Git.
+//
+// Use a multibranch pipeline. For each account, create two sets of credentials:
+//   cloudflare-<account>-plan and r2-<account>-plan  read-only  // only: r2
+//   cloudflare-<account> and r2-<account>            can make changes  // only: r2
+//   cloudflare-<account>-plan and hcp-<account>-plan  read-only  // only: hcp
+//   cloudflare-<account> and hcp-<account>            can make changes  // only: hcp
+// The cloudflare ones are secret text. The r2 ones are a user name (access key ID) and password (secret key).  // only: r2
+// All of them are secret text. Set TF_CLOUD_ORGANIZATION on the folder or the controller.  // only: hcp
+// Put your approvers in the group cloudflare-approvers.
+
+def accounts = ['main']  // only: single-account
+def accounts = ['non-production', 'production']  // only: multi-account
+
+def withKeys(String name, Closure body) {
+  withCredentials([
+    string(credentialsId: "cloudflare-${name}", variable: 'CLOUDFLARE_API_TOKEN'),
+    usernamePassword(credentialsId: "r2-${name}", usernameVariable: 'AWS_ACCESS_KEY_ID', passwordVariable: 'AWS_SECRET_ACCESS_KEY'),  // only: r2
+    string(credentialsId: "hcp-${name}", variable: 'TF_TOKEN_app_terraform_io'),  // only: hcp
+    // To send audit logs to your own storage, make a secret text called audit-logs-<account> and use the next line.  // only: multi-account
+    // string(credentialsId: "audit-logs-${name - '-plan'}", variable: 'TF_VAR_audit_log_destination'),  // only: multi-account
+  ]) { body() }
+}
+
+pipeline {
+  agent any
+
+  options {
+    // One run at a time for each branch. A merge waits until the one before it is done.
+    disableConcurrentBuilds()
+    timeout(time: 8, unit: 'HOURS')
+    timestamps()
+  }
+
+  triggers {
+    cron(env.BRANCH_NAME == 'main' ? 'H 20 * * 1-5' : '')
+  }
+
+  environment {
+    PATH = "${env.WORKSPACE}/.bin:${env.PATH}"
+    RUN_URL = "${env.BUILD_URL ?: env.JOB_NAME + ' ' + env.BUILD_NUMBER}"
+  }
+
+  stages {
+    stage('Check') {
+      steps {
+        sh 'python3 tools/install_tools.py .bin'
+        sh 'python3 tools/stack.py check'
+      }
+    }
+
+    stage('Drift') {
+      when { triggeredBy 'TimerTrigger' }
+      steps {
+        script {
+          for (account in accounts) {
+            // Look at every account, even after one has failed.
+            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+              withKeys("${account}-plan") {
+                withEnv(["ACCOUNT=${account}"]) {
+                  sh 'python3 tools/stack.py drift --only "accounts/$ACCOUNT"'
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    stage('Plan and apply') {
+      when { not { triggeredBy 'TimerTrigger' } }
+      steps {
+        // The workspace can still hold the records of an earlier run.
+        sh 'rm -rf records'
+        script {
+          for (account in accounts) {
+            def approved = "approved-${account}.json"
+            withEnv(["ACCOUNT=${account}", "APPROVED=${approved}"]) {
+              withKeys("${account}-plan") {
+                sh '''
+                  if [ -n "${CHANGE_TARGET:-}" ]; then base="origin/$CHANGE_TARGET"; else base="${GIT_PREVIOUS_SUCCESSFUL_COMMIT:-}"; fi
+                  python3 tools/stack.py plan --only "accounts/$ACCOUNT" --changed-since "$base" \
+                    --summary "plan-$ACCOUNT.md" --fingerprints "$APPROVED"
+                '''
+              }
+              archiveArtifacts artifacts: "plan-${account}.md,${approved}"
+              if (env.BRANCH_NAME == 'main' && readFile(approved).trim() != '{}') {
+                def approver = input(message: "Apply these changes to ${account}?", ok: 'Apply',
+                  submitter: 'cloudflare-approvers', submitterParameter: 'APPROVER')
+                withEnv(["RUN_ACTOR=${approver}"]) {
+                  withKeys(account) {
+                    try {
+                      sh 'python3 tools/state_backup.py backup "accounts/$ACCOUNT"'  // only: r2
+                      sh 'python3 tools/stack.py apply --only "accounts/$ACCOUNT" --approved "$APPROVED" --record records'
+                    } finally {
+                      sh 'python3 tools/state_backup.py backup "accounts/$ACCOUNT"'  // only: r2
+                      archiveArtifacts artifacts: 'records/*.json', allowEmptyArchive: true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

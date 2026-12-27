@@ -1,0 +1,14 @@
+account_id     = "00000000000000000000000000000000"
+zone_id        = "11111111111111111111111111111111"
+client_version = "2026.6.234.0"
+
+office_beacon = {
+  address = "10.10.0.5:443"
+  sha256  = "b5bb9d8014a0f9b1d61e21e796d78dccdf1352f23cd32812f4850b878ae4944c"
+}
+
+crowdstrike = {
+  api_url     = "https://api.crowdstrike.com"
+  client_id   = "example-client"
+  customer_id = "example-customer"
+}

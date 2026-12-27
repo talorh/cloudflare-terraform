@@ -1,0 +1,10 @@
+account_id = "00000000000000000000000000000000"
+domain     = "example.net"
+
+records = {
+  website = { name = "www.example.net", type = "A", content = "192.0.2.10", proxied = true, comment = "Web servers" }
+}
+
+# Cloudflare uses post-quantum key exchange with your web server when the server can. To refuse a server that can't,
+# test it as modules/zone-baseline/README.md shows, then take the # off this line.
+# post_quantum_origin = "require"

@@ -1,0 +1,4 @@
+account_id = "00000000000000000000000000000000"
+zone_id    = "11111111111111111111111111111111"
+domain     = "example.com"
+repository = { owner = "example-org", name = "website" }

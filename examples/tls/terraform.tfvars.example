@@ -1,0 +1,7 @@
+zone_id               = "11111111111111111111111111111111"
+domain                = "example.com"
+origin_csr            = "-----BEGIN CERTIFICATE REQUEST-----\nexample\n-----END CERTIFICATE REQUEST-----"
+custom_certificate    = "-----BEGIN CERTIFICATE-----\nexample\n-----END CERTIFICATE-----"
+keyless_certificate   = "-----BEGIN CERTIFICATE-----\nexample\n-----END CERTIFICATE-----"
+origin_ca_certificate = "-----BEGIN CERTIFICATE-----\nexample\n-----END CERTIFICATE-----"
+alert_email           = "certificates@example.com"

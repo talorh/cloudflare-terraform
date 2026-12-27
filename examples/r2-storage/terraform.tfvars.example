@@ -1,0 +1,10 @@
+account_id = "00000000000000000000000000000000"
+zone_id    = "11111111111111111111111111111111"
+domain     = "example.com"
+sippy_source = {
+  bucket        = "example-legacy"
+  region        = "ap-southeast-2"
+  access_key_id = "EXAMPLEKEYID"
+}
+
+r2_access_key_id = "example-access-key-id"

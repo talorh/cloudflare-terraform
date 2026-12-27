@@ -1,0 +1,4 @@
+account_id        = "00000000000000000000000000000000"
+zone_id           = "11111111111111111111111111111111"
+account_rate_plan = "teams_standard"
+zone_rate_plan    = "enterprise"

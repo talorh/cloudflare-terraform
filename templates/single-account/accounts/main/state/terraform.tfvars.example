@@ -1,0 +1,2 @@
+account_id  = "00000000000000000000000000000000"
+bucket_name = "example-terraform-state"

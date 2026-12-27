@@ -1,0 +1,27 @@
+# State and plans can hold secrets, so they never go into Git.
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
+backend_override.*
+crash.log
+crash.*.log
+
+# In this repository, only the examples of these files belong in Git. In a real project, terraform.tfvars does too.
+*.tfvars
+backend.hcl
+.env
+.env.*
+
+# What the tools leave behind.
+.bin/
+.cache/
+.venv/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+discovered/
+records/
+approved*.json
+plan-*.md

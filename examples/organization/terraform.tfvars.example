@@ -1,0 +1,14 @@
+account_id        = "00000000000000000000000000000000"
+organization_name = "Example Group"
+
+business_details = {
+  name    = "Example Ltd"
+  email   = "cloudflare-owners@example.com"
+  phone   = "+61 2 5550 0100"
+  address = "1 Example Street, Sydney NSW 2000"
+}
+
+recipient_account_ids = {
+  retail  = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  markets = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+}

@@ -1,0 +1,16 @@
+{
+  "api_shield_discovery_operation": "Deprecated by the provider. Review discovered endpoints in the dashboard, then manage them with cloudflare_api_shield_operation.",
+  "api_shield_operation_schema_validation_settings": "Deprecated by the provider. Use cloudflare_schema_validation_operation_settings.",
+  "api_shield_schema": "Deprecated by the provider. Use cloudflare_schema_validation_schemas.",
+  "calls_sfu_app": "Broken in provider 5.30: once it's made, every later plan fails. Use cf realtime sfu apps create.",
+  "content_scanning_expression": "Broken in provider 5.30: Terraform never learns its ID, so it can't change or delete it. Use cf content-scan expressions create.",
+  "filter": "Deprecated by the provider. Use cloudflare_ruleset.",
+  "firewall_rule": "Deprecated by the provider. Use cloudflare_ruleset.",
+  "moq_relay": "In beta, and provider 5.30 shows a change on every plan. Use cf or the API.",
+  "rate_limit": "Deprecated by the provider. Use cloudflare_ruleset.",
+  "snippets": "Deprecated by the provider. Use cloudflare_snippet.",
+  "stream_live_input": "Broken in provider 5.30: once it's made, every later plan fails. Use cf stream live-inputs create.",
+  "user": "Holds one person's own profile, so it doesn't belong in shared code.",
+  "zero_trust_dlp_dataset": "Broken in provider 5.30: once it's made, every later plan fails, and it can't be imported. Use the dashboard.",
+  "zero_trust_dlp_entry": "Replaced by cloudflare_zero_trust_dlp_custom_entry."
+}

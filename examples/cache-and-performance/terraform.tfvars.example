@@ -1,0 +1,5 @@
+account_id    = "00000000000000000000000000000000"
+zone_id       = "11111111111111111111111111111111"
+domain        = "example.com"
+origin_ip     = "203.0.113.30"
+google_tag_id = "G-EXAMPLE123"

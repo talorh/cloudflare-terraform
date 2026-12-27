@@ -1,0 +1,98 @@
+# Plans every merge request, and applies on main once someone starts the apply job.
+#
+# For each account, create two environments and give each its own CI/CD variables. Mask all of them:
+#   <account>-plan  read-only credentials. Leave "Protect variable" off, or merge requests can't plan.
+#   <account>       credentials that can make changes. Turn "Protect variable" on. Protect the environment as well, so
+#                   only approvers can start the job.
+# The variables have the same names in both: CLOUDFLARE_API_TOKEN, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.  # only: r2
+# The variables have the same names in both: CLOUDFLARE_API_TOKEN, TF_API_TOKEN and TF_CLOUD_ORGANIZATION.  # only: hcp
+# To send audit logs to your own storage, add AUDIT_LOG_DESTINATION to both, with the same value.  # only: multi-account
+# The apply job is started by hand. When the plan job says "No changes", there is nothing for it to do.
+
+stages: [check, plan, apply, drift]
+
+default:
+  image: python:3.13-slim-trixie
+  interruptible: false
+  before_script:
+    - if ! command -v git > /dev/null; then apt-get update -qq && apt-get install -y -qq --no-install-recommends git; fi
+    - python3 tools/install_tools.py .bin
+    - export PATH="$PWD/.bin:$PATH"
+    - export AWS_ACCESS_KEY_ID="${R2_ACCESS_KEY_ID:-}" AWS_SECRET_ACCESS_KEY="${R2_SECRET_ACCESS_KEY:-}"  # only: r2
+    - export TF_TOKEN_app_terraform_io="${TF_API_TOKEN:-}"  # only: hcp
+    - export TF_VAR_audit_log_destination="${AUDIT_LOG_DESTINATION:-}"  # only: multi-account
+
+variables:
+  GIT_DEPTH: "0"
+  RUN_URL: $CI_PIPELINE_URL
+  RUN_ACTOR: $GITLAB_USER_LOGIN
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+.accounts:
+  parallel:
+    matrix:
+      - ACCOUNT: [main]  # only: single-account
+      - ACCOUNT: [non-production, production]  # only: multi-account
+
+check:
+  stage: check
+  script:
+    - python3 tools/stack.py check
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
+
+plan:
+  stage: plan
+  extends: .accounts
+  environment:
+    name: $ACCOUNT-plan
+    action: access
+  script:
+    # On main there is no base commit, so this plans every stack. A change then never gets lost after a failed run.
+    - python3 tools/stack.py plan --only "accounts/$ACCOUNT" --changed-since "${CI_MERGE_REQUEST_DIFF_BASE_SHA:-}"
+      --summary "plan-$ACCOUNT.md" --fingerprints "approved-$ACCOUNT.json"
+  artifacts:
+    when: always
+    expire_in: 90 days
+    paths: ["plan-$ACCOUNT.md", "approved-$ACCOUNT.json"]
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
+
+apply:
+  stage: apply
+  extends: .accounts
+  environment:
+    name: $ACCOUNT
+  # One apply at a time for each account.
+  resource_group: $ACCOUNT
+  script:
+    - python3 tools/state_backup.py backup "accounts/$ACCOUNT"  # only: r2
+    - result=0
+    - python3 tools/stack.py apply --only "accounts/$ACCOUNT" --approved "approved-$ACCOUNT.json" --record records
+      || result=$?
+    # This isn't in after_script, because GitLab ignores a failure there.  # only: r2
+    - python3 tools/state_backup.py backup "accounts/$ACCOUNT"  # only: r2
+    - exit "$result"
+  artifacts:
+    when: always
+    expire_in: 90 days
+    paths: [records]
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+
+# Add a pipeline schedule for weekdays. The job fails when it finds a change made outside Terraform.
+drift:
+  stage: drift
+  extends: .accounts
+  environment:
+    name: $ACCOUNT-plan
+    action: access
+  script:
+    - python3 tools/stack.py drift --only "accounts/$ACCOUNT"
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"

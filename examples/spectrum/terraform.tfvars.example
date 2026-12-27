@@ -1,0 +1,3 @@
+zone_id     = "11111111111111111111111111111111"
+domain      = "example.com"
+sftp_origin = "tcp://203.0.113.50:22"

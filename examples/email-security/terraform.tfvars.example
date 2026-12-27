@@ -1,0 +1,8 @@
+account_id           = "00000000000000000000000000000000"
+domain               = "example.com"
+mail_host            = "mx.example.com"
+upstream_mail_ranges = ["192.0.2.0/24"]
+
+protected_people = {
+  chief_executive = { name = "Sam Example", email = "sam@example.com" }
+}

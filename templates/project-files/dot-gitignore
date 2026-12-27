@@ -1,0 +1,20 @@
+# State and plans can hold secrets, so they never go into Git.
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
+backend_override.*
+crash.log
+crash.*.log
+
+# Keep .terraform.lock.hcl and terraform.tfvars in Git. Secrets go in the environment, never in terraform.tfvars.
+.env
+.env.*
+
+# What the tools leave behind.
+.bin/
+__pycache__/
+discovered/
+records/
+approved*.json
+plan-*.md

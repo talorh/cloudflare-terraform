@@ -1,0 +1,7 @@
+account_id      = "00000000000000000000000000000000"
+okta_tenant_url = "https://example.okta.com"
+
+aws_role = {
+  role_arn    = "arn:aws:iam::123456789012:role/cloudflare-casb"
+  external_id = "example-external-id"
+}

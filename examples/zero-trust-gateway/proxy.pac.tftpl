@@ -1,0 +1,6 @@
+function FindProxyForURL(url, host) {
+  if (isPlainHostName(host) || shExpMatch(host, "*.cloudflareaccess.com")) {
+    return "DIRECT";
+  }
+  return "HTTPS ${proxy_host}:443";
+}
