@@ -92,9 +92,6 @@ def coverage(facts: dict[str, Any], not_covered: dict[str, str]) -> tuple[str, l
     kept = set(read_json(ROOT / "docs" / "data" / "kept-on-destroy.json"))
     unknown = sorted(kept - set(facts))
     problems += [f"docs/data/kept-on-destroy.json has an unknown type, cloudflare_{k}" for k in unknown]
-    said = f"{len(applied)} of the {len(where)} resource types"
-    if said not in (ROOT / "README.md").read_text(encoding="utf-8"):
-        problems.append(f'README.md should say "{said}" under "What has been tested"')
     rows = [
         "| Resource | Example | Applied for real | After a destroy | Can discovery find it? |",
         "|---|---|---|---|---|",

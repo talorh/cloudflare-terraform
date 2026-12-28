@@ -70,7 +70,7 @@ Where it says `check.py`, that's `python3 tools/check.py`, which CI runs on ever
 | Plain Australian English, in short sentences, with the answer first | Readers may be new to Terraform, or in a hurry | Review |
 | Each fact lives in one place, and other pages link to it | Two copies end up disagreeing | Review. `check.py links tables` finds broken links and old tables |
 | Someone has run the commands in a document, or the page says that nobody has | A guide that fails at step 3 loses the reader | Review |
-| Say what wasn't tested | Someone will rely on it | [What has been tested](README.md#what-has-been-tested) |
+| Say what wasn't tested | Someone will rely on it | Review. [Every resource type](docs/coverage.md) shows which examples were applied for real |
 
 ## Exceptions
 

@@ -38,8 +38,7 @@ It needs no Cloudflare account. CI runs the same command. The policy check also 
    `docs/data/not-covered.json`.
 3. Add new types to `discover/catalogue.json`, so that discovery finds them.
 4. Update `docs/data/kept-on-destroy.json`. It lists the types whose `Delete` function is empty in the provider's source code.
-5. Update the version in the README, [every resource type](docs/coverage.md) and
-   [what Terraform can't manage](docs/not-in-terraform.md).
+5. Update the version in [every resource type](docs/coverage.md) and [what Terraform can't manage](docs/not-in-terraform.md).
 
 ## Keep to the rules
 

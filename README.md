@@ -37,7 +37,7 @@ python3 new-project.py ../my-cloudflare --template single-account --ci github --
 | `--state` | `r2` keeps Terraform's state in your own Cloudflare account. `hcp` uses HCP Terraform, once called Terraform Cloud |
 
 **3. Follow the README in your new project.** It takes you through the API token, the state bucket, taking over what you
-already have, and the pipeline, one step at a time.
+already have, and the pipeline, one step at a time. Try it in an account that isn't production first.
 
 To look before you connect an account, run `python3 tools/stack.py check` in the new folder. It tests everything there
 without a token.
@@ -82,26 +82,6 @@ flowchart LR
 - **Dangerous changes need a reason.** A plan that deletes something, takes out a firewall rule or weakens security stops
   until someone writes down why.
 - **Changes made by hand get noticed.** A check compares Cloudflare with the code every weekday.
-
-## What has been tested
-
-Tested in December 2026, with Terraform 1.17 and version 5.30 of the Cloudflare provider.
-
-| Part | How it was tested |
-|---|---|
-| Examples | All are validated and planned against a mock provider. We also created 131 of the 278 resource types in a real account and on a live domain, checked that a second plan showed no changes, and deleted them. [The list](docs/coverage.md) shows which. On the domain, the rules only matched one made-up hostname, and Gateway rules were made turned off. Managed WAF rules and DNSSEC haven't been applied |
-| Templates | Setting up state is tested for real. The `zero-trust` stack was applied in a real account, with its rule turned off. The `account` stack was planned against a real account, where it took over the account and found the roles. It wasn't applied, because it makes two-factor authentication compulsory. The `website` stack has only been planned, because it needs a domain that's new |
-| Discovery | Run against a real account and a live domain on 27 December 2026. It wrote the code for 72 objects. We made two stacks of it with `stack.py new`, and imported 69. A second plan showed no changes, and no write reached Cloudflare. We left out 3: an identity provider and a service token that the import would have updated, and a secrets store, which provider 5.30 can't import. A day later we checked the 21 lists in that account that say how long they are, and it read all of each one |
-| State in R2 | Run in a real account with real, limited keys: first setup, plan with read-only credentials, approval, apply, two runs at once, drift, backup, a try at changing a locked backup, and restore. Terraform uploads a state above 5 MB in parts, and backing one up has only been tested against a stand-in |
-| Post-quantum key exchange | [Measured on 27 December 2026](docs/post-quantum.md#what-we-tested-and-what-we-didnt). Terraform, the provider and R2 negotiate it, and HCP Terraform's servers don't. Requiring it from a web server wasn't applied for real |
-| Other backends, such as S3 or Azure | Not tested |
-| HCP Terraform setup | Validated, and planned against a mock provider. Not run in a real organisation |
-| Jenkins pipeline | Run on a real Jenkins server, against stand-ins for Cloudflare and R2: plan, approval, a refused approval, apply, a refused deletion and drift |
-| GitHub Actions and GitLab pipelines | Plan and apply run on one machine with `act` and `gitlab-ci-local`, and checked against each vendor's schema. Not run on their servers, so test your approval settings there |
-| Azure pipeline | Checked against Azure's schema. Not run |
-| Tools | Tested on Linux with Python 3.9, 3.13 and 3.14. CI only runs on Linux. The tests also passed on Windows and macOS in December 2026, without the end-to-end tests, which run Terraform. Stopping an apply with Ctrl-C hasn't been tested on Windows |
-
-Try it in an account that isn't production before you trust it with one that is.
 
 ## Work on this repository
 
