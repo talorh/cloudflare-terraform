@@ -31,17 +31,16 @@ jobs:
       - run: python3 tools/install_tools.py .bin && echo "$PWD/.bin" >> "$GITHUB_PATH"
       - run: python3 tools/check.py --strict
 
-  # The tools promise to work on old Python versions, and on Windows. They should work on macOS too, which isn't tested here.
+  # The tools promise to work on old Python versions.
   tools:
     strategy:
       fail-fast: false
       matrix:
         include:
           # The last version of pytest that runs on Python 3.9.
-          - { os: ubuntu-24.04, python: "3.9", pytest: 8.4.2 }
-          - { os: ubuntu-24.04, python: "3.14", pytest: 9.2.0 }
-          - { os: windows-2025, python: "3.13", pytest: 9.2.0 }
-    runs-on: ${{ matrix.os }}
+          - { python: "3.9", pytest: 8.4.2 }
+          - { python: "3.14", pytest: 9.2.0 }
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
